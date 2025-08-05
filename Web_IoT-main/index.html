@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Trash Sorting System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.js"></script>
+    <script src="netpie.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+    <div class="max-w-3xl mx-auto my-10 p-6 bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+        <h1 class="text-2xl font-bold text-center mb-4">📡 IoT Trash Sorting System</h1>
+        <h2 class="text-lg text-center">MQTT Connection: <span id="connectionStatus" class="font-semibold text-green-500">Connecting...</span></h2>
+        <hr class="my-4">
+        
+        <!-- ข้อมูลจากอุปกรณ์ -->
+        <div class="grid grid-cols-2 gap-4 text-center">
+            <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                <h3 class="text-lg font-semibold">🔍 IR Sensor</h3>
+                <p id="irValue" class="text-xl text-blue-500">Waiting...</p>
+            </div>
+            <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                <h3 class="text-lg font-semibold">💡 LDR Value</h3>
+                <p id="ldrValue" class="text-xl text-yellow-500">Waiting...</p>
+            </div>
+            <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                <h3 class="text-lg font-semibold">🗑 Trash Level</h3>
+                <p id="trashLevel" class="text-xl text-red-500">Updating...</p>
+            </div>
+            <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                <h3 class="text-lg font-semibold">🔔 Status</h3>
+                <p id="statusMessage" class="text-xl text-gray-500">Idle</p>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <h3 class="text-lg font-semibold">📩 Data Received:</h3>
+        <p id="subscribeTopic" class="text-orange-500">Waiting for data...</p>
+        <div id="showdata" class="p-3 mt-2 bg-gray-200 dark:bg-gray-600 rounded-md">...</div>
+
+        <hr class="my-4">
+        
+        <script>
+            let trashCount = 0; // ตัวแปรเก็บจำนวนขยะที่ตรวจพบ
+            let lastIrState = 1; // สถานะล่าสุดของ IR Sensor (เริ่มต้นที่ไม่มีขยะ)
+        
+            function parserPayloadMessage(message) {
+                try {
+                    const payload = JSON.parse(message);
+                    console.log("🛠 Parsed Payload:", payload); // Debug JSON ที่ได้
+        
+                    if (payload.percentFull !== undefined) {
+                        document.getElementById("trashLevel").innerText = payload.percentFull + "%";
+                    }
+                    if (payload.ldrValue !== undefined) {
+                        document.getElementById("ldrValue").innerText = payload.ldrValue + " Lux";
+                    }
+                    if (payload.irValue !== undefined) {
+                        // ถ้า IR Sensor เปลี่ยนจาก 1 -> 0 (ตรวจพบขยะใหม่)
+                        if (lastIrState == 1 && payload.irValue == 0) {
+                            trashCount++; // เพิ่มจำนวนขยะที่ตรวจพบ
+                        }
+                        lastIrState = payload.irValue; // อัปเดตสถานะล่าสุดของ IR Sensor
+        
+                        // แสดงจำนวนขยะที่ตรวจพบ
+                        document.getElementById("irValue").innerText = `Det ${trashCount}`;
+                    }
+                    if (payload.alert !== undefined) {
+                        document.getElementById("statusMessage").innerText = payload.alert;
+                    }
+                } catch (error) {
+                    console.error("❌ JSON Parse Error:", error);
+                }
+            }
+        </script>
+        
+</body>
+</html>
